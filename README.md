@@ -16,7 +16,8 @@ Plugin WordPress dedicado ao atendimento integral das **Dimensões exclusivas do
 | **[pntp-wp-plugin](https://github.com/SHJordan/pntp-wp-plugin)** | Núcleo comum de Transparência (Dimensões 1–15 e 17) e Design System compartilhado |
 | **[pntp-executivo-wp-plugin](https://github.com/SHJordan/pntp-executivo-wp-plugin)** *(este repo)* | Dimensões 16, 18 e 19 — Poder Executivo (Prefeituras) |
 | **[pntp-legislativo-wp-plugin](https://github.com/SHJordan/pntp-legislativo-wp-plugin)** | Dimensão 20 — Poder Legislativo (Câmaras Municipais) |
-| **[pntp-importer-wp-plugin](https://github.com/SHJordan/pntp-importer-wp-plugin)** | Importador idempotente, Mapa da Transparência, Conformidade PNTP, Dados Abertos e Ponte SIGA/TCM-BA |
+| **[pntp-consorcios-wp-plugin](https://github.com/SHJordan/pntp-consorcios-wp-plugin)** | Dimensão 25 e Critério 11.11 — Consórcios Públicos |
+| **[pntp-importer-wp-plugin](https://github.com/SHJordan/pntp-importer-wp-plugin)** | Importador idempotente (28 CPTs), Mapa da Transparência, Conformidade PNTP, Dados Abertos e Ponte SIGA/TCM-BA |
 | **[procede-pntp-extractor](https://github.com/SHJordan/procede-pntp-extractor)** | Extrator CLI em Python (Procede API, Fator Sistemas e SIGA/TCM-BA) |
 
 ---
