@@ -3,7 +3,7 @@
  * Plugin Name:       PNTP Executivo (Dimensões 16, 18 e 19)
  * Plugin URI:        https://github.com/SHJordan/pntp-executivo-wp-plugin
  * Description:       Módulos do Poder Executivo para a Cartilha PNTP 2026 (ATRICON): Renúncia de Receita (Dim. 16), Saúde (Dim. 18) e Educação e Assistência Social (Dim. 19).
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            SHJordan
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WK_PNTPE_VERSION', '1.0.0' );
+define( 'WK_PNTPE_VERSION', '1.0.1' );
 define( 'WK_PNTPE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WK_PNTPE_URL', plugin_dir_url( __FILE__ ) );
 
