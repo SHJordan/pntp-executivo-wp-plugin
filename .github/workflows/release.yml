@@ -1,53 +1,115 @@
 name: Release
 
+# On push to main touching plugin runtime files (except version-bump commits),
+# or via manual workflow_dispatch (patch/minor/major):
+# run tests, bump version, build clean WordPress ZIP, and publish GitHub Release.
+
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
+    paths:
+      - 'pntp-executivo.php'
+      - 'includes/**'
+      - 'templates/**'
+      - 'assets/**'
+      - 'bin/**'
   workflow_dispatch:
     inputs:
-      tag:
-        description: Release tag (ex. v1.0.0)
+      bump:
+        description: Semver bump type
         required: true
-        type: string
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Test, package WordPress ZIP & publish release
+    name: Test, bump, build zip & publish release
     runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.head_commit != null &&
+        !contains(github.event.head_commit.message, 'chore: bump version')
+      )
+
     steps:
-      - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@v2
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
-          php-version: "8.3"
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: zip
           coverage: none
+
       - name: Install Composer Dev Deps
         run: composer install --no-interaction --prefer-dist
+
       - name: Run PHPUnit
         run: ./vendor/bin/phpunit
-      - name: Build distribution ZIP
-        id: build
+
+      - name: Determine bump type
+        id: bump
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "type=${{ inputs.bump }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "type=patch" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Bump version
+        id: version
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
-          fi
-          SLUG="pntp-executivo-wp-plugin"
-          STAGE="/tmp/${SLUG}"
-          rm -rf "$STAGE" build
-          mkdir -p "$STAGE" build
-          rsync -a --exclude='.git' --exclude='.github' --exclude='tests' --exclude='vendor' --exclude='build' --exclude='composer.*' --exclude='phpunit.xml.dist' ./ "$STAGE/"
-          (cd /tmp && zip -rq "${GITHUB_WORKSPACE}/build/${SLUG}-${TAG}.zip" "$SLUG")
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "zip=build/${SLUG}-${TAG}.zip" >> "$GITHUB_OUTPUT"
-      - name: Publish GitHub Release
+          php bin/version-bump.php "${{ steps.bump.outputs.type }}"
+          VERSION="$(php bin/version-bump.php --get)"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Bumped to ${VERSION}"
+
+      - name: Build distribution zip
+        run: php bin/build-zip.php
+
+      - name: Commit and push version bump
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pntp-executivo.php
+          git commit -m "chore: bump version to ${VERSION}"
+          git push origin HEAD:main
+
+      - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ steps.build.outputs.tag }}" "${{ steps.build.outputs.zip }}" \
-            --title "${{ steps.build.outputs.tag }}" \
-            --generate-notes
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          ZIP="build/pntp-executivo-wp-plugin-${VERSION}.zip"
+          TAG="v${VERSION}"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "Missing zip: ${ZIP}" >&2
+            exit 1
+          fi
+
+          gh release create "$TAG" "$ZIP" \
+            --title "${TAG}" \
+            --generate-notes \
+            --target main
