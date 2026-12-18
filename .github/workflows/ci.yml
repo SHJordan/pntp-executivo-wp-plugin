@@ -2,20 +2,34 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
   pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint-and-test:
+    name: PHP Lint, JS Lint & PHPUnit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
+          coverage: none
       - name: PHP Syntax Lint
         run: find . -path ./vendor -prune -o -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: JS Syntax Lint
+        run: node --check assets/js/public.js
       - name: Install Composer Dev Deps
         run: composer install --no-interaction --prefer-dist
       - name: Run PHPUnit

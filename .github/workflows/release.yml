@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (ex. v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Test, package WordPress ZIP & publish release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+      - name: Install Composer Dev Deps
+        run: composer install --no-interaction --prefer-dist
+      - name: Run PHPUnit
+        run: ./vendor/bin/phpunit
+      - name: Build distribution ZIP
+        id: build
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          SLUG="pntp-executivo-wp-plugin"
+          STAGE="/tmp/${SLUG}"
+          rm -rf "$STAGE" build
+          mkdir -p "$STAGE" build
+          rsync -a --exclude='.git' --exclude='.github' --exclude='tests' --exclude='vendor' --exclude='build' --exclude='composer.*' --exclude='phpunit.xml.dist' ./ "$STAGE/"
+          (cd /tmp && zip -rq "${GITHUB_WORKSPACE}/build/${SLUG}-${TAG}.zip" "$SLUG")
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "zip=build/${SLUG}-${TAG}.zip" >> "$GITHUB_OUTPUT"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.build.outputs.tag }}" "${{ steps.build.outputs.zip }}" \
+            --title "${{ steps.build.outputs.tag }}" \
+            --generate-notes
