@@ -1,0 +1,12 @@
+{
+    "name": "shjordan/pntp-executivo-wp-plugin",
+    "description": "Plugin WordPress para o Poder Executivo (Dimensões 16, 18 e 19) da Cartilha PNTP 2026.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    }
+}
