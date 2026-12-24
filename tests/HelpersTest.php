@@ -32,6 +32,10 @@ final class HelpersTest extends TestCase {
 		$this->assertSame( '20260001234', wk_pntpe_mask_cpf( '20260001234' ) );
 		$this->assertSame( '12.345.678/0001-99', wk_pntpe_mask_document( '12.345.678/0001-99' ) );
 		$this->assertSame( '12345678000199', wk_pntpe_mask_document( '12345678000199' ) );
+		$this->assertSame(
+			'<p>Beneficiário ***.456.789-** <a href="/docs/123.456.789-01.pdf">PDF</a></p>',
+			wk_pntpe_mask_cpf_in_html( '<p>Beneficiário 123.456.789-01 <a href="/docs/123.456.789-01.pdf">PDF</a></p>' )
+		);
 	}
 
 	public function test_dimension_configs_cover_all_14_executive_criteria(): void {

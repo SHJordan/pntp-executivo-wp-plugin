@@ -564,9 +564,9 @@ class WK_PNTPE_Public_Renderer {
 			</header>
 			<section class="wk-pntpe-detail-card">
 				<?php
-				$content = wk_pntpe_mask_cpf( (string) get_post_field( 'post_content', $post_id ) );
+				$content = (string) get_post_field( 'post_content', $post_id );
 				if ( '' !== trim( $content ) ) {
-					echo wp_kses_post( wpautop( $content ) );
+					echo wk_pntpe_mask_cpf_in_html( wp_kses_post( wpautop( $content ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized by wp_kses_post before text-node-only CPF masking.
 				}
 				?>
 				<dl class="wk-pntpe-dl">

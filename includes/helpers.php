@@ -78,6 +78,24 @@ if ( ! function_exists( 'wk_pntpe_mask_document' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wk_pntpe_mask_cpf_in_html' ) ) {
+	/**
+	 * Mask CPFs only in visible HTML text nodes, preserving href/src/attribute values intact.
+	 */
+	function wk_pntpe_mask_cpf_in_html( string $html ): string {
+		$parts = preg_split( '/(<[^>]+>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( ! is_array( $parts ) ) {
+			return wk_pntpe_mask_cpf( $html );
+		}
+		foreach ( $parts as $idx => $part ) {
+			if ( '' !== $part && '<' !== $part[0] ) {
+				$parts[ $idx ] = wk_pntpe_mask_cpf( $part );
+			}
+		}
+		return implode( '', $parts );
+	}
+}
+
 if ( ! function_exists( 'wk_pntpe_csv_safe_value' ) ) {
 	/**
 	 * Protect CSV cells against Excel/LibreOffice Formula Injection while preserving negative numbers.
