@@ -80,16 +80,33 @@ if ( ! function_exists( 'wk_pntpe_mask_document' ) ) {
 
 if ( ! function_exists( 'wk_pntpe_mask_cpf_in_html' ) ) {
 	/**
-	 * Mask CPFs only in visible HTML text nodes, preserving href/src/attribute values intact.
+	 * Mask CPFs only in visible HTML text nodes (including labels separated by inline tags
+	 * such as `<strong>CPF:</strong> 12345678901`), preserving href/src/attribute values intact.
 	 */
 	function wk_pntpe_mask_cpf_in_html( string $html ): string {
 		$parts = preg_split( '/(<[^>]+>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
 		if ( ! is_array( $parts ) ) {
 			return wk_pntpe_mask_cpf( $html );
 		}
+		$after_cpf_label = false;
 		foreach ( $parts as $idx => $part ) {
-			if ( '' !== $part && '<' !== $part[0] ) {
-				$parts[ $idx ] = wk_pntpe_mask_cpf( $part );
+			if ( '' === $part ) {
+				continue;
+			}
+			if ( '<' === $part[0] ) {
+				// Block-level closing/opening breaks label adjacency; inline tags preserve it.
+				if ( preg_match( '/^<\/?(?:p|div|li|tr|td|th|h[1-6]|br|hr|table|section|article|header|footer|ul|ol|dl|dt|dd)\b/i', $part ) ) {
+					$after_cpf_label = false;
+				}
+				continue;
+			}
+			$masked = wk_pntpe_mask_cpf( $part );
+			if ( $after_cpf_label ) {
+				$masked = (string) preg_replace( '/^(\s*[:\-]?\s*)\d{3}(\d{3})(\d{3})\d{2}\b/', '$1***.$2.$3-**', $masked );
+			}
+			$parts[ $idx ] = $masked;
+			if ( '' !== trim( $part ) ) {
+				$after_cpf_label = ( 1 === preg_match( '/\bCPF\s*[:\-]?\s*$/i', $part ) );
 			}
 		}
 		return implode( '', $parts );
