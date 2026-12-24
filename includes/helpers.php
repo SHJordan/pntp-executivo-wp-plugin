@@ -63,6 +63,19 @@ if ( ! function_exists( 'wk_pntpe_mask_cpf' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wk_pntpe_mask_document' ) ) {
+	/**
+	 * Mask formatted or bare 11-digit CPFs in dedicated document fields while preserving CNPJs.
+	 */
+	function wk_pntpe_mask_document( string $value ): string {
+		$trimmed = trim( $value );
+		if ( preg_match( '/^\d{11}$/', $trimmed ) ) {
+			return '***.' . substr( $trimmed, 3, 3 ) . '.' . substr( $trimmed, 6, 3 ) . '-**';
+		}
+		return wk_pntpe_mask_cpf( $value );
+	}
+}
+
 if ( ! function_exists( 'wk_pntpe_csv_safe_value' ) ) {
 	/**
 	 * Protect CSV cells against Excel/LibreOffice Formula Injection while preserving negative numbers.

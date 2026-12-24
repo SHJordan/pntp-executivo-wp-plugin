@@ -24,4 +24,37 @@ final class HelpersTest extends TestCase {
 		$this->assertSame( '20/07/2026', wk_pntpe_format_date( '2026-07-20' ) );
 		$this->assertSame( '20/07/2026', wk_pntpe_format_date( '20260720' ) );
 	}
+
+	public function test_mask_document_protects_formatted_and_bare_cpf_but_preserves_cnpj(): void {
+		$this->assertSame( '***.456.789-**', wk_pntpe_mask_document( '123.456.789-01' ) );
+		$this->assertSame( '***.456.789-**', wk_pntpe_mask_document( '12345678901' ) );
+		$this->assertSame( '12.345.678/0001-99', wk_pntpe_mask_document( '12.345.678/0001-99' ) );
+		$this->assertSame( '12345678000199', wk_pntpe_mask_document( '12345678000199' ) );
+	}
+
+	public function test_dimension_configs_cover_all_14_executive_criteria(): void {
+		$ren = WK_PNTPE_Public_Renderer::get_dimension_config( 'pntpe_renuncia' );
+		$sau = WK_PNTPE_Public_Renderer::get_dimension_config( 'pntpe_saude' );
+		$edu = WK_PNTPE_Public_Renderer::get_dimension_config( 'pntpe_educacao' );
+
+		$this->assertSame( array( 'desoneracoes', 'valores', 'beneficiarios', 'cultura-esporte' ), array_keys( $ren['tabs'] ) );
+		$this->assertCount( 6, $sau['tabs'] );
+		$this->assertCount( 4, $edu['tabs'] );
+	}
+
+	public function test_get_filters_supports_visao_todos_only_when_allowed(): void {
+		$_GET['visao'] = 'todos';
+		$public        = WK_PNTPE_Public_Renderer::get_filters_from_request( 'pntpe_renuncia', false );
+		$export        = WK_PNTPE_Public_Renderer::get_filters_from_request( 'pntpe_renuncia', true );
+		unset( $_GET['visao'] );
+
+		$this->assertSame( 'desoneracoes', $public['visao'] );
+		$this->assertSame( 'todos', $export['visao'] );
+	}
+
+	public function test_csv_columns_are_defined_for_empty_set_exports(): void {
+		$this->assertContains( 'cpf_cnpj', WK_PNTPE_Exports::get_csv_columns( 'pntpe_renuncia' ) );
+		$this->assertContains( 'profissional_protocolo', WK_PNTPE_Exports::get_csv_columns( 'pntpe_saude' ) );
+		$this->assertContains( 'identificacao_membro', WK_PNTPE_Exports::get_csv_columns( 'pntpe_educacao' ) );
+	}
 }
