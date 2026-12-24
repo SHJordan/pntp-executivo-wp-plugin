@@ -28,6 +28,8 @@ final class HelpersTest extends TestCase {
 	public function test_mask_document_protects_formatted_and_bare_cpf_but_preserves_cnpj(): void {
 		$this->assertSame( '***.456.789-**', wk_pntpe_mask_document( '123.456.789-01' ) );
 		$this->assertSame( '***.456.789-**', wk_pntpe_mask_document( '12345678901' ) );
+		$this->assertSame( 'CPF ***.456.789-**', wk_pntpe_mask_cpf( 'CPF 12345678901' ) );
+		$this->assertSame( '20260001234', wk_pntpe_mask_cpf( '20260001234' ) );
 		$this->assertSame( '12.345.678/0001-99', wk_pntpe_mask_document( '12.345.678/0001-99' ) );
 		$this->assertSame( '12345678000199', wk_pntpe_mask_document( '12345678000199' ) );
 	}

@@ -56,10 +56,12 @@ if ( ! function_exists( 'wk_pntpe_get_field' ) ) {
 
 if ( ! function_exists( 'wk_pntpe_mask_cpf' ) ) {
 	/**
-	 * Mask formatted CPFs (000.123.456-78 -> ***.123.456-**), preserving CNPJs and protocol numbers.
+	 * Mask formatted CPFs (000.123.456-78 -> ***.123.456-**) and explicitly labeled bare CPFs
+	 * ("CPF 12345678901" -> "CPF ***.456.789-**"), preserving CNPJs and 11-digit protocol numbers.
 	 */
 	function wk_pntpe_mask_cpf( string $value ): string {
-		return (string) preg_replace( '/\b\d{3}\.(\d{3}\.\d{3})-\d{2}\b/', '***.$1-**', $value );
+		$masked = (string) preg_replace( '/\b\d{3}\.(\d{3}\.\d{3})-\d{2}\b/', '***.$1-**', $value );
+		return (string) preg_replace( '/\b(CPF\s*[:\-]?\s*)\d{3}(\d{3})(\d{3})\d{2}\b/i', '$1***.$2.$3-**', $masked );
 	}
 }
 
