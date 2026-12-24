@@ -26,7 +26,7 @@ Plugin WordPress dedicado ao atendimento integral das **Dimensões exclusivas do
 
 | Dimensão | CPT / Rota (`/transparencia/...`) | Submódulos (`?visao=`) |
 | :---: | :--- | :--- |
-| **Dim. 16** | `pntpe_renuncia` — `/transparencia/renuncia-de-receita/` | `desoneracoes` (**16.1–16.2**), `beneficiarios` (**16.3**), `cultura-esporte` (**16.4**) |
+| **Dim. 16** | `pntpe_renuncia` — `/transparencia/renuncia-de-receita/` | `desoneracoes` (**16.1**), `valores` (**16.2**), `beneficiarios` (**16.3**), `cultura-esporte` (**16.4**) |
 | **Dim. 18** | `pntpe_saude` — `/transparencia/saude/` | `planos` (**18.1**), `servicos` (**18.2**), `regulacao` (**18.3**), `medicamentos` (**18.4**), `estoques` (**18.5**), `conselho` (**18.6**) |
 | **Dim. 19** | `pntpe_educacao` — `/transparencia/educacao-assistencia-social/` | `plano-educacao` (**19.1**), `creches` (**19.2**), `conselho-fundeb` (**19.3**), `conselho-assistencia` (**19.4**) |
 

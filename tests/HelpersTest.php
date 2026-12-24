@@ -40,8 +40,8 @@ final class HelpersTest extends TestCase {
 		$edu = WK_PNTPE_Public_Renderer::get_dimension_config( 'pntpe_educacao' );
 
 		$this->assertSame( array( 'desoneracoes', 'valores', 'beneficiarios', 'cultura-esporte' ), array_keys( $ren['tabs'] ) );
-		$this->assertCount( 6, $sau['tabs'] );
-		$this->assertCount( 4, $edu['tabs'] );
+		$this->assertSame( array( 'planos', 'servicos', 'regulacao', 'medicamentos', 'estoques', 'conselho' ), array_keys( $sau['tabs'] ) );
+		$this->assertSame( array( 'plano-educacao', 'creches', 'conselho-fundeb', 'conselho-assistencia' ), array_keys( $edu['tabs'] ) );
 	}
 
 	public function test_get_filters_supports_visao_todos_only_when_allowed(): void {
@@ -55,8 +55,8 @@ final class HelpersTest extends TestCase {
 	}
 
 	public function test_csv_columns_are_defined_for_empty_set_exports(): void {
-		$this->assertContains( 'cpf_cnpj', WK_PNTPE_Exports::get_csv_columns( 'pntpe_renuncia' ) );
-		$this->assertContains( 'profissional_protocolo', WK_PNTPE_Exports::get_csv_columns( 'pntpe_saude' ) );
-		$this->assertContains( 'identificacao_membro', WK_PNTPE_Exports::get_csv_columns( 'pntpe_educacao' ) );
+		$this->assertSame( array( 'titulo', 'criterio', 'exercicio', 'especie_beneficio', 'fundamentacao_legal', 'beneficiario', 'cpf_cnpj', 'valor_previsto', 'valor_realizado', 'nome_projeto', 'documento_url' ), WK_PNTPE_Exports::get_csv_columns( 'pntpe_renuncia' ) );
+		$this->assertSame( array( 'titulo', 'criterio', 'exercicio', 'unidade_saude', 'especialidade_tipo', 'profissional_protocolo', 'horario_instrucoes', 'quantidade_posicao', 'situacao', 'data_referencia', 'documento_url' ), WK_PNTPE_Exports::get_csv_columns( 'pntpe_saude' ) );
+		$this->assertSame( array( 'titulo', 'criterio', 'exercicio', 'unidade_segmento', 'identificacao_membro', 'detalhe_criterio', 'posicao_mandato', 'situacao', 'data_referencia', 'documento_url' ), WK_PNTPE_Exports::get_csv_columns( 'pntpe_educacao' ) );
 	}
 }
