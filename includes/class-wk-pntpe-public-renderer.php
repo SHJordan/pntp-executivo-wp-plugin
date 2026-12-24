@@ -564,7 +564,7 @@ class WK_PNTPE_Public_Renderer {
 			</header>
 			<section class="wk-pntpe-detail-card">
 				<?php
-				$content = (string) get_post_field( 'post_content', $post_id );
+				$content = wk_pntpe_mask_cpf( (string) get_post_field( 'post_content', $post_id ) );
 				if ( '' !== trim( $content ) ) {
 					echo wp_kses_post( wpautop( $content ) );
 				}
