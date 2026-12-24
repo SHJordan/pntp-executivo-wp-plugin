@@ -32,7 +32,8 @@ class WK_PNTPE_ACF_Fields {
 						'name'    => 'categoria_renuncia',
 						'type'    => 'select',
 						'choices' => array(
-							'desoneracoes'    => '16.1–16.2 Desonerações e Valores (Previsto x Realizado)',
+							'desoneracoes'    => '16.1 Desonerações Tributárias e Fundamentação Legal',
+							'valores'         => '16.2 Valores Previstos e Realizados das Renúncias',
 							'beneficiarios'   => '16.3 Beneficiários de Desonerações Tributárias',
 							'cultura-esporte' => '16.4 Projetos de Incentivo à Cultura e Esporte',
 						),

@@ -36,6 +36,57 @@ class WK_PNTPE_Exports {
 		return add_query_arg( $args, $base );
 	}
 
+	/**
+	 * Canonical CSV column headers per Executive CPT (always emitted, including empty sets).
+	 *
+	 * @param string $pt CPT slug.
+	 * @return string[]
+	 */
+	public static function get_csv_columns( string $pt ): array {
+		if ( 'pntpe_renuncia' === $pt ) {
+			return array(
+				'titulo',
+				'criterio',
+				'exercicio',
+				'especie_beneficio',
+				'fundamentacao_legal',
+				'beneficiario',
+				'cpf_cnpj',
+				'valor_previsto',
+				'valor_realizado',
+				'nome_projeto',
+				'documento_url',
+			);
+		}
+		if ( 'pntpe_saude' === $pt ) {
+			return array(
+				'titulo',
+				'criterio',
+				'exercicio',
+				'unidade_saude',
+				'especialidade_tipo',
+				'profissional_protocolo',
+				'horario_instrucoes',
+				'quantidade_posicao',
+				'situacao',
+				'data_referencia',
+				'documento_url',
+			);
+		}
+		return array(
+			'titulo',
+			'criterio',
+			'exercicio',
+			'unidade_segmento',
+			'identificacao_membro',
+			'detalhe_criterio',
+			'posicao_mandato',
+			'situacao',
+			'data_referencia',
+			'documento_url',
+		);
+	}
+
 	public static function handle_export(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only open data export.
 		if ( ! isset( $_GET['wk_pntpe_export'] ) ) {
@@ -54,7 +105,8 @@ class WK_PNTPE_Exports {
 			return;
 		}
 
-		$filters = WK_PNTPE_Public_Renderer::get_filters_from_request( $pt );
+		$cfg     = WK_PNTPE_Public_Renderer::get_dimension_config( $pt );
+		$filters = WK_PNTPE_Public_Renderer::get_filters_from_request( $pt, true );
 		$posts   = WK_PNTPE_Public_Renderer::query_posts( $pt, $filters );
 		$rows    = array();
 
@@ -62,27 +114,27 @@ class WK_PNTPE_Exports {
 			$pid = (int) $post->ID;
 			if ( 'pntpe_renuncia' === $pt ) {
 				$rows[] = array(
-					'titulo'              => get_the_title( $pid ),
+					'titulo'              => wk_pntpe_mask_cpf( get_the_title( $pid ) ),
 					'criterio'            => (string) wk_pntpe_get_field( 'categoria_renuncia', $pid ),
 					'exercicio'           => (string) wk_pntpe_get_field( 'exercicio', $pid ),
-					'especie_beneficio'   => (string) wk_pntpe_get_field( 'especie_beneficio', $pid ),
-					'fundamentacao_legal' => (string) wk_pntpe_get_field( 'fundamentacao_legal', $pid ),
-					'beneficiario'        => (string) wk_pntpe_get_field( 'beneficiario', $pid ),
-					'cpf_cnpj'            => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'cpf_cnpj_beneficiario', $pid ) ),
+					'especie_beneficio'   => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'especie_beneficio', $pid ) ),
+					'fundamentacao_legal' => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'fundamentacao_legal', $pid ) ),
+					'beneficiario'        => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'beneficiario', $pid ) ),
+					'cpf_cnpj'            => wk_pntpe_mask_document( (string) wk_pntpe_get_field( 'cpf_cnpj_beneficiario', $pid ) ),
 					'valor_previsto'      => (string) wk_pntpe_get_field( 'valor_previsto', $pid ),
 					'valor_realizado'     => (string) wk_pntpe_get_field( 'valor_realizado', $pid ),
-					'nome_projeto'        => (string) wk_pntpe_get_field( 'nome_projeto', $pid ),
+					'nome_projeto'        => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'nome_projeto', $pid ) ),
 					'documento_url'       => wk_pntpe_resolve_file_url( wk_pntpe_get_field( 'arquivo_documento', $pid ), (string) wk_pntpe_get_field( 'link_documento', $pid ) ),
 				);
 			} elseif ( 'pntpe_saude' === $pt ) {
 				$rows[] = array(
-					'titulo'                 => get_the_title( $pid ),
+					'titulo'                 => wk_pntpe_mask_cpf( get_the_title( $pid ) ),
 					'criterio'               => (string) wk_pntpe_get_field( 'categoria_saude', $pid ),
 					'exercicio'              => (string) wk_pntpe_get_field( 'exercicio', $pid ),
-					'unidade_saude'          => (string) wk_pntpe_get_field( 'unidade_saude', $pid ),
-					'especialidade_tipo'     => (string) wk_pntpe_get_field( 'especialidade_tipo', $pid ),
+					'unidade_saude'          => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'unidade_saude', $pid ) ),
+					'especialidade_tipo'     => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'especialidade_tipo', $pid ) ),
 					'profissional_protocolo' => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'profissional_protocolo', $pid ) ),
-					'horario_instrucoes'     => (string) wk_pntpe_get_field( 'horario_instrucoes', $pid ),
+					'horario_instrucoes'     => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'horario_instrucoes', $pid ) ),
 					'quantidade_posicao'     => (string) wk_pntpe_get_field( 'quantidade_posicao', $pid ),
 					'situacao'               => (string) wk_pntpe_get_field( 'situacao', $pid ),
 					'data_referencia'        => wk_pntpe_format_date( (string) wk_pntpe_get_field( 'data_referencia', $pid ) ),
@@ -90,12 +142,12 @@ class WK_PNTPE_Exports {
 				);
 			} else {
 				$rows[] = array(
-					'titulo'               => get_the_title( $pid ),
+					'titulo'               => wk_pntpe_mask_cpf( get_the_title( $pid ) ),
 					'criterio'             => (string) wk_pntpe_get_field( 'categoria_educacao', $pid ),
 					'exercicio'            => (string) wk_pntpe_get_field( 'exercicio', $pid ),
-					'unidade_segmento'     => (string) wk_pntpe_get_field( 'unidade_segmento', $pid ),
+					'unidade_segmento'     => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'unidade_segmento', $pid ) ),
 					'identificacao_membro' => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'identificacao_membro', $pid ) ),
-					'detalhe_criterio'     => (string) wk_pntpe_get_field( 'detalhe_criterio', $pid ),
+					'detalhe_criterio'     => wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'detalhe_criterio', $pid ) ),
 					'posicao_mandato'      => (string) wk_pntpe_get_field( 'posicao_mandato', $pid ),
 					'situacao'             => (string) wk_pntpe_get_field( 'situacao', $pid ),
 					'data_referencia'      => wk_pntpe_format_date( (string) wk_pntpe_get_field( 'data_referencia', $pid ) ),
@@ -104,7 +156,11 @@ class WK_PNTPE_Exports {
 			}
 		}
 
-		$filename = WK_PNTPE_Post_Types::BASE_SLUGS[ $pt ] . '-' . gmdate( 'Y-m-d' ) . '.' . $format;
+		$visao_slug  = sanitize_key( (string) $filters['visao'] );
+		$visao_label = 'todos' === $visao_slug
+			? 'Todos os critérios'
+			: (string) ( $cfg['tabs'][ $visao_slug ]['label'] ?? $visao_slug );
+		$filename    = WK_PNTPE_Post_Types::BASE_SLUGS[ $pt ] . '-' . $visao_slug . '-' . gmdate( 'Y-m-d' ) . '.' . $format;
 
 		if ( 'json' === $format ) {
 			header( 'Content-Type: application/json; charset=utf-8' );
@@ -112,6 +168,8 @@ class WK_PNTPE_Exports {
 			echo wp_json_encode(
 				array(
 					'context'      => $pt,
+					'visao'        => $visao_slug,
+					'visao_label'  => $visao_label,
 					'filters'      => $filters,
 					'total'        => count( $rows ),
 					'generated_at' => gmdate( 'c' ),
@@ -127,11 +185,14 @@ class WK_PNTPE_Exports {
 		$out = fopen( 'php://output', 'w' );
 		if ( false !== $out ) {
 			fwrite( $out, "\xEF\xBB\xBF" );
-			if ( ! empty( $rows ) ) {
-				fputcsv( $out, array_keys( $rows[0] ) );
-				foreach ( $rows as $row ) {
-					fputcsv( $out, array_map( 'wk_pntpe_csv_safe_value', array_values( $row ) ) );
+			$columns = self::get_csv_columns( $pt );
+			fputcsv( $out, $columns );
+			foreach ( $rows as $row ) {
+				$ordered = array();
+				foreach ( $columns as $col ) {
+					$ordered[] = wk_pntpe_csv_safe_value( $row[ $col ] ?? '' );
 				}
+				fputcsv( $out, $ordered );
 			}
 			fclose( $out );
 		}

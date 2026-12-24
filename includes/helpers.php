@@ -56,10 +56,60 @@ if ( ! function_exists( 'wk_pntpe_get_field' ) ) {
 
 if ( ! function_exists( 'wk_pntpe_mask_cpf' ) ) {
 	/**
-	 * Mask formatted CPFs (000.123.456-78 -> ***.123.456-**), preserving CNPJs and protocol numbers.
+	 * Mask formatted CPFs (000.123.456-78 -> ***.123.456-**) and explicitly labeled bare CPFs
+	 * ("CPF 12345678901" -> "CPF ***.456.789-**"), preserving CNPJs and 11-digit protocol numbers.
 	 */
 	function wk_pntpe_mask_cpf( string $value ): string {
-		return (string) preg_replace( '/\b\d{3}\.(\d{3}\.\d{3})-\d{2}\b/', '***.$1-**', $value );
+		$masked = (string) preg_replace( '/\b\d{3}\.(\d{3}\.\d{3})-\d{2}\b/', '***.$1-**', $value );
+		return (string) preg_replace( '/\b(CPF\s*[:\-]?\s*)\d{3}(\d{3})(\d{3})\d{2}\b/i', '$1***.$2.$3-**', $masked );
+	}
+}
+
+if ( ! function_exists( 'wk_pntpe_mask_document' ) ) {
+	/**
+	 * Mask formatted or bare 11-digit CPFs in dedicated document fields while preserving CNPJs.
+	 */
+	function wk_pntpe_mask_document( string $value ): string {
+		$trimmed = trim( $value );
+		if ( preg_match( '/^\d{11}$/', $trimmed ) ) {
+			return '***.' . substr( $trimmed, 3, 3 ) . '.' . substr( $trimmed, 6, 3 ) . '-**';
+		}
+		return wk_pntpe_mask_cpf( $value );
+	}
+}
+
+if ( ! function_exists( 'wk_pntpe_mask_cpf_in_html' ) ) {
+	/**
+	 * Mask CPFs only in visible HTML text nodes (including labels separated by inline tags
+	 * such as `<strong>CPF:</strong> 12345678901`), preserving href/src/attribute values intact.
+	 */
+	function wk_pntpe_mask_cpf_in_html( string $html ): string {
+		$parts = preg_split( '/(<[^>]+>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( ! is_array( $parts ) ) {
+			return wk_pntpe_mask_cpf( $html );
+		}
+		$after_cpf_label = false;
+		foreach ( $parts as $idx => $part ) {
+			if ( '' === $part ) {
+				continue;
+			}
+			if ( '<' === $part[0] ) {
+				// Block-level closing/opening breaks label adjacency; inline tags preserve it.
+				if ( preg_match( '/^<\/?(?:p|div|li|tr|td|th|h[1-6]|br|hr|table|section|article|header|footer|ul|ol|dl|dt|dd)\b/i', $part ) ) {
+					$after_cpf_label = false;
+				}
+				continue;
+			}
+			$masked = wk_pntpe_mask_cpf( $part );
+			if ( $after_cpf_label ) {
+				$masked = (string) preg_replace( '/^(\s*[:\-]?\s*)\d{3}(\d{3})(\d{3})\d{2}\b/', '$1***.$2.$3-**', $masked );
+			}
+			$parts[ $idx ] = $masked;
+			if ( '' !== trim( $part ) ) {
+				$after_cpf_label = ( 1 === preg_match( '/\bCPF\s*[:\-]?\s*$/i', $part ) );
+			}
+		}
+		return implode( '', $parts );
 	}
 }
 

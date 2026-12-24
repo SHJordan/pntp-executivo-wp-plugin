@@ -31,8 +31,9 @@ class WK_PNTPE_Public_Renderer {
 				'meta_key'    => 'categoria_renuncia',
 				'default_tab' => 'desoneracoes',
 				'tabs'        => array(
-					'desoneracoes'    => array( 'label' => '16.1–16.2 Desonerações e Valores', 'desc' => 'Desonerações tributárias concedidas, fundamentação legal individualizada e valores previstos x realizados.' ),
-					'beneficiarios'   => array( 'label' => '16.3 Beneficiários', 'desc' => 'Identificação dos beneficiários de desonerações, isenções e incentivos fiscais.' ),
+					'desoneracoes'    => array( 'label' => '16.1 Desonerações e Fundamentação', 'desc' => 'Desonerações tributárias concedidas, espécie do benefício e fundamentação legal individualizada.' ),
+					'valores'         => array( 'label' => '16.2 Valores Previstos e Realizados', 'desc' => 'Estimativas previstas e valores realizados das renúncias de receita por exercício.' ),
+					'beneficiarios'   => array( 'label' => '16.3 Beneficiários', 'desc' => 'Identificação dos beneficiários de desonerações, isenções e incentivos fiscais (com proteção LGPD para CPF).' ),
 					'cultura-esporte' => array( 'label' => '16.4 Incentivo à Cultura e Esporte', 'desc' => 'Projetos culturais e esportivos aprovados, beneficiários e valores incentivados.' ),
 				),
 			),
@@ -72,13 +73,15 @@ class WK_PNTPE_Public_Renderer {
 	/**
 	 * Read sanitized public filters from $_GET without using reserved WP query vars.
 	 *
+	 * @param string $post_type CPT slug.
+	 * @param bool   $allow_all Allow `visao=todos` (used by full-dimension open data exports).
 	 * @return array{visao: string, busca: string, exercicio: string, pagina: int}
 	 */
-	public static function get_filters_from_request( string $post_type ): array {
+	public static function get_filters_from_request( string $post_type, bool $allow_all = false ): array {
 		$cfg = self::get_dimension_config( $post_type );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only query params.
 		$visao = isset( $_GET['visao'] ) ? sanitize_key( (string) wp_unslash( $_GET['visao'] ) ) : $cfg['default_tab'];
-		if ( ! isset( $cfg['tabs'][ $visao ] ) ) {
+		if ( ! ( $allow_all && 'todos' === $visao ) && ! isset( $cfg['tabs'][ $visao ] ) ) {
 			$visao = $cfg['default_tab'];
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only query params.
@@ -107,13 +110,47 @@ class WK_PNTPE_Public_Renderer {
 	 */
 	public static function query_posts( string $post_type, array $filters ): array {
 		$cfg        = self::get_dimension_config( $post_type );
-		$meta_query = array(
-			array(
-				'key'     => $cfg['meta_key'],
-				'value'   => $filters['visao'],
-				'compare' => '=',
-			),
-		);
+		$meta_query = array();
+		if ( 'todos' !== $filters['visao'] ) {
+			if ( 'pntpe_renuncia' === $post_type && 'valores' === $filters['visao'] ) {
+				// Preserve legacy 16.1–16.2 records stored under `desoneracoes` with monetary amounts.
+				$meta_query[] = array(
+					'relation' => 'OR',
+					array(
+						'key'     => $cfg['meta_key'],
+						'value'   => 'valores',
+						'compare' => '=',
+					),
+					array(
+						'relation' => 'AND',
+						array(
+							'key'     => $cfg['meta_key'],
+							'value'   => 'desoneracoes',
+							'compare' => '=',
+						),
+						array(
+							'relation' => 'OR',
+							array(
+								'key'     => 'valor_previsto',
+								'value'   => '',
+								'compare' => '!=',
+							),
+							array(
+								'key'     => 'valor_realizado',
+								'value'   => '',
+								'compare' => '!=',
+							),
+						),
+					),
+				);
+			} else {
+				$meta_query[] = array(
+					'key'     => $cfg['meta_key'],
+					'value'   => $filters['visao'],
+					'compare' => '=',
+				);
+			}
+		}
 
 		if ( '' !== $filters['exercicio'] ) {
 			$meta_query[] = array(
@@ -236,8 +273,8 @@ class WK_PNTPE_Public_Renderer {
 					<p class="wk-pntpe-hero__desc"><?php echo esc_html( $active_tab['desc'] ); ?></p>
 				</div>
 				<div class="wk-pntpe-hero__actions">
-					<a class="wk-pntpe-btn wk-pntpe-btn--light" href="<?php echo esc_url( WK_PNTPE_Exports::get_export_url( $post_type, 'csv', $filters ) ); ?>" data-no-pjax="1">Exportar CSV</a>
-					<a class="wk-pntpe-btn wk-pntpe-btn--ghost" href="<?php echo esc_url( WK_PNTPE_Exports::get_export_url( $post_type, 'json', $filters ) ); ?>" data-no-pjax="1">Exportar JSON</a>
+					<a class="wk-pntpe-btn wk-pntpe-btn--light" href="<?php echo esc_url( WK_PNTPE_Exports::get_export_url( $post_type, 'csv', $filters ) ); ?>" data-no-pjax="1" aria-label="<?php echo esc_attr( 'Exportar CSV — ' . $active_tab['label'] ); ?>">Exportar CSV</a>
+					<a class="wk-pntpe-btn wk-pntpe-btn--ghost" href="<?php echo esc_url( WK_PNTPE_Exports::get_export_url( $post_type, 'json', $filters ) ); ?>" data-no-pjax="1" aria-label="<?php echo esc_attr( 'Exportar JSON — ' . $active_tab['label'] ); ?>">Exportar JSON</a>
 				</div>
 			</header>
 
@@ -387,14 +424,21 @@ class WK_PNTPE_Public_Renderer {
 				<tbody>
 					<?php foreach ( $posts as $post ) : ?>
 						<?php
-						$pid = (int) $post->ID;
-						$doc = wk_pntpe_resolve_file_url( wk_pntpe_get_field( 'arquivo_documento', $pid ), (string) wk_pntpe_get_field( 'link_documento', $pid ) );
+						$pid      = (int) $post->ID;
+						$doc      = wk_pntpe_resolve_file_url( wk_pntpe_get_field( 'arquivo_documento', $pid ), (string) wk_pntpe_get_field( 'link_documento', $pid ) );
+						$doc_ben  = wk_pntpe_mask_document( (string) wk_pntpe_get_field( 'cpf_cnpj_beneficiario', $pid ) );
+						$ben_nome = wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'beneficiario', $pid, '—' ) );
 						?>
 						<tr>
 							<td><?php echo esc_html( (string) wk_pntpe_get_field( 'exercicio', $pid, '—' ) ); ?></td>
-							<td><a href="<?php echo esc_url( (string) get_permalink( $pid ) ); ?>"><strong><?php echo esc_html( get_the_title( $pid ) ); ?></strong></a></td>
-							<td><?php echo esc_html( (string) wk_pntpe_get_field( 'fundamentacao_legal', $pid, '—' ) ); ?></td>
-							<td><?php echo esc_html( wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'beneficiario', $pid, '—' ) ) ); ?></td>
+							<td><a href="<?php echo esc_url( (string) get_permalink( $pid ) ); ?>"><strong><?php echo esc_html( wk_pntpe_mask_cpf( get_the_title( $pid ) ) ); ?></strong></a></td>
+							<td><?php echo esc_html( wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'fundamentacao_legal', $pid, '—' ) ) ); ?></td>
+							<td>
+								<?php echo esc_html( $ben_nome ); ?>
+								<?php if ( '' !== trim( $doc_ben ) ) : ?>
+									<br><small class="wk-pntpe-doc-meta"><?php echo esc_html( $doc_ben ); ?></small>
+								<?php endif; ?>
+							</td>
 							<td><?php echo esc_html( wk_pntpe_format_money( wk_pntpe_get_field( 'valor_previsto', $pid ) ) ); ?></td>
 							<td><?php echo esc_html( wk_pntpe_format_money( wk_pntpe_get_field( 'valor_realizado', $pid ) ) ); ?></td>
 							<td><?php echo '' !== $doc ? '<a class="wk-pntpe-doc-link" href="' . esc_url( $doc ) . '" target="_blank" rel="noopener noreferrer">PDF ↗</a>' : '—'; ?></td>
@@ -427,7 +471,7 @@ class WK_PNTPE_Public_Renderer {
 						?>
 						<tr>
 							<td>
-								<a href="<?php echo esc_url( (string) get_permalink( $pid ) ); ?>"><strong><?php echo esc_html( get_the_title( $pid ) ); ?></strong></a>
+								<a href="<?php echo esc_url( (string) get_permalink( $pid ) ); ?>"><strong><?php echo esc_html( wk_pntpe_mask_cpf( get_the_title( $pid ) ) ); ?></strong></a>
 								<?php if ( '' !== $doc ) : ?>
 									<br><a class="wk-pntpe-doc-link" href="<?php echo esc_url( $doc ); ?>" target="_blank" rel="noopener noreferrer">Ver documento PDF ↗</a>
 								<?php endif; ?>
@@ -467,7 +511,7 @@ class WK_PNTPE_Public_Renderer {
 						?>
 						<tr>
 							<td><?php echo esc_html( (string) wk_pntpe_get_field( 'exercicio', $pid, '—' ) ); ?></td>
-							<td><a href="<?php echo esc_url( (string) get_permalink( $pid ) ); ?>"><strong><?php echo esc_html( get_the_title( $pid ) ); ?></strong></a></td>
+							<td><a href="<?php echo esc_url( (string) get_permalink( $pid ) ); ?>"><strong><?php echo esc_html( wk_pntpe_mask_cpf( get_the_title( $pid ) ) ); ?></strong></a></td>
 							<td><?php echo esc_html( (string) wk_pntpe_get_field( 'unidade_segmento', $pid, '—' ) ); ?></td>
 							<td><?php echo esc_html( wk_pntpe_mask_cpf( (string) wk_pntpe_get_field( 'identificacao_membro', $pid, '—' ) ) ); ?></td>
 							<td><?php echo esc_html( (string) wk_pntpe_get_field( 'detalhe_criterio', $pid, '—' ) ); ?></td>
@@ -493,6 +537,8 @@ class WK_PNTPE_Public_Renderer {
 		$archive_url = (string) get_post_type_archive_link( $pt );
 		$doc         = wk_pntpe_resolve_file_url( wk_pntpe_get_field( 'arquivo_documento', $post_id ), (string) wk_pntpe_get_field( 'link_documento', $post_id ) );
 
+		$masked_title = wk_pntpe_mask_cpf( get_the_title( $post_id ) );
+
 		ob_start();
 		?>
 		<main class="wk-pntpe-shell wk-pntpe-shell--narrow">
@@ -500,7 +546,7 @@ class WK_PNTPE_Public_Renderer {
 			echo self::render_breadcrumbs(
 				array(
 					array( 'label' => $cfg['title'], 'url' => $archive_url ),
-					array( 'label' => get_the_title( $post_id ) ),
+					array( 'label' => $masked_title ),
 				)
 			); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in render_breadcrumbs().
 			?>
@@ -508,7 +554,7 @@ class WK_PNTPE_Public_Renderer {
 			<header class="wk-pntpe-hero">
 				<div class="wk-pntpe-hero__text">
 					<p class="wk-pntpe-kicker"><?php echo esc_html( $cfg['kicker'] ); ?></p>
-					<h1><?php echo esc_html( get_the_title( $post_id ) ); ?></h1>
+					<h1><?php echo esc_html( $masked_title ); ?></h1>
 				</div>
 				<?php if ( '' !== $doc ) : ?>
 					<div class="wk-pntpe-hero__actions">
@@ -520,7 +566,7 @@ class WK_PNTPE_Public_Renderer {
 				<?php
 				$content = (string) get_post_field( 'post_content', $post_id );
 				if ( '' !== trim( $content ) ) {
-					echo wp_kses_post( wpautop( $content ) );
+					echo wk_pntpe_mask_cpf_in_html( wp_kses_post( wpautop( $content ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized by wp_kses_post before text-node-only CPF masking.
 				}
 				?>
 				<dl class="wk-pntpe-dl">
@@ -538,7 +584,7 @@ class WK_PNTPE_Public_Renderer {
 						?>
 						<div class="wk-pntpe-dl__row">
 							<dt><?php echo esc_html( $label ); ?></dt>
-							<dd><?php echo esc_html( wk_pntpe_mask_cpf( $v ) ); ?></dd>
+							<dd><?php echo esc_html( 'cpf_cnpj_beneficiario' === $k ? wk_pntpe_mask_document( $v ) : wk_pntpe_mask_cpf( $v ) ); ?></dd>
 						</div>
 						<?php
 					}
