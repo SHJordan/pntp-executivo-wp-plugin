@@ -13,8 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WK_PNTPE_Public_Renderer {
 
-	public const PUBLIC_STYLE_HANDLE  = 'wk-pntpe-public';
-	public const PUBLIC_SCRIPT_HANDLE = 'wk-pntpe-public';
+	public const PUBLIC_STYLE_HANDLE        = 'wk-pntpe-public';
+	public const STANDALONE_FALLBACK_HANDLE = 'wk-pntpe-standalone-fallback';
+	public const PUBLIC_SCRIPT_HANDLE       = 'wk-pntpe-public';
 
 	public static function init(): void {
 		add_shortcode( 'pntp_renuncia_receita', static fn () => self::render_archive( 'pntpe_renuncia' ) );
@@ -34,13 +35,23 @@ class WK_PNTPE_Public_Renderer {
 	}
 
 	/**
-	 * Enqueue frontend stylesheet (with conditional `wk-pntp-ds` dependency) and PJAX script.
+	 * Enqueue frontend stylesheet (with conditional `wk-pntp-ds` dependency or standalone fallback) and PJAX script.
 	 */
 	public static function enqueue_assets(): void {
+		$deps = self::get_style_dependencies();
+		if ( empty( $deps ) ) {
+			wp_enqueue_style(
+				self::STANDALONE_FALLBACK_HANDLE,
+				WK_PNTPE_URL . 'assets/css/standalone-fallback.css',
+				array(),
+				WK_PNTPE_VERSION
+			);
+			$deps = array( self::STANDALONE_FALLBACK_HANDLE );
+		}
 		wp_enqueue_style(
 			self::PUBLIC_STYLE_HANDLE,
 			WK_PNTPE_URL . 'assets/css/public.css',
-			self::get_style_dependencies(),
+			$deps,
 			WK_PNTPE_VERSION
 		);
 		wp_enqueue_script(
@@ -60,7 +71,7 @@ class WK_PNTPE_Public_Renderer {
 		if ( '' === $norm || '—' === $norm || '-' === $norm ) {
 			return 'pntp-badge pntp-badge--neutral';
 		}
-		foreach ( array( 'indispon', 'irreg', 'falta', 'cancel', 'inativ', 'desativ', 'suspens', 'encerrad' ) as $danger ) {
+		foreach ( array( 'indispon', 'nao dispon', 'nao atend', 'irreg', 'falta', 'cancel', 'inativ', 'desativ', 'suspens', 'encerrad' ) as $danger ) {
 			if ( str_contains( $norm, $danger ) ) {
 				return 'pntp-badge pntp-badge--danger';
 			}

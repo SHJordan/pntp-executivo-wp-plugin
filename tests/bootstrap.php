@@ -44,6 +44,8 @@ final class WK_PNTPE_Test_State {
 	public static array $posts = array();
 	/** @var array<int, array<string, array<int, mixed>>> */
 	public static array $post_meta = array();
+	/** @var array<string, mixed> */
+	public static array $options = array();
 	/** @var string[] */
 	public static array $actions_fired = array();
 	/** @var array<string, callable> */
@@ -55,6 +57,7 @@ final class WK_PNTPE_Test_State {
 		self::$enqueued_scripts  = array();
 		self::$posts             = array();
 		self::$post_meta         = array();
+		self::$options           = array();
 		self::$actions_fired     = array();
 		self::$action_callbacks  = array();
 	}
@@ -62,14 +65,14 @@ final class WK_PNTPE_Test_State {
 	/**
 	 * @param array<string, mixed> $meta Key/value post meta.
 	 */
-	public static function add_post( int $id, string $post_type, string $title, array $meta = array(), string $content = '' ): WP_Post {
+	public static function add_post( int $id, string $post_type, string $title, array $meta = array(), string $content = '', string $status = 'publish' ): WP_Post {
 		$post                = new WP_Post(
 			array(
 				'ID'           => $id,
 				'post_type'    => $post_type,
 				'post_title'   => $title,
 				'post_content' => $content,
-				'post_status'  => 'publish',
+				'post_status'  => $status,
 			)
 		);
 		self::$posts[ $id ]  = $post;
@@ -79,11 +82,51 @@ final class WK_PNTPE_Test_State {
 		}
 		return $post;
 	}
+
+	/**
+	 * Recursively evaluate a WordPress meta_query structure against a post ID.
+	 *
+	 * @param array<int|string, mixed> $meta_query Meta query array.
+	 */
+	public static function matches_meta_query( int $post_id, array $meta_query ): bool {
+		if ( empty( $meta_query ) ) {
+			return true;
+		}
+		$relation = strtoupper( (string) ( $meta_query['relation'] ?? 'AND' ) );
+		$results  = array();
+		foreach ( $meta_query as $k => $clause ) {
+			if ( 'relation' === $k || ! is_array( $clause ) ) {
+				continue;
+			}
+			if ( isset( $clause['key'] ) ) {
+				$actual  = (string) get_post_meta( $post_id, (string) $clause['key'], true );
+				$compare = strtoupper( (string) ( $clause['compare'] ?? '=' ) );
+				$target  = $clause['value'] ?? '';
+				if ( '!=' === $compare ) {
+					$results[] = ( $actual !== (string) $target );
+				} elseif ( 'IN' === $compare && is_array( $target ) ) {
+					$results[] = in_array( $actual, array_map( 'strval', $target ), true );
+				} elseif ( 'LIKE' === $compare ) {
+					$results[] = str_contains( strtolower( $actual ), strtolower( (string) $target ) );
+				} else {
+					$results[] = ( $actual === (string) $target );
+				}
+			} else {
+				$results[] = self::matches_meta_query( $post_id, $clause );
+			}
+		}
+		if ( empty( $results ) ) {
+			return true;
+		}
+		return 'OR' === $relation
+			? in_array( true, $results, true )
+			: ! in_array( false, $results, true );
+	}
 }
 
 if ( ! function_exists( 'get_option' ) ) {
 	function get_option( string $k, $default = false ) {
-		return $default;
+		return array_key_exists( $k, WK_PNTPE_Test_State::$options ) ? WK_PNTPE_Test_State::$options[ $k ] : $default;
 	}
 }
 if ( ! function_exists( 'sanitize_title' ) ) {
@@ -236,7 +279,9 @@ if ( ! function_exists( 'get_post_type_archive_link' ) ) {
 			'pntpe_saude'    => 'saude',
 			'pntpe_educacao' => 'educacao-assistencia-social',
 		);
-		return home_url( '/transparencia/' . ( $slugs[ $post_type ] ?? $post_type ) . '/' );
+		$base = $slugs[ $post_type ] ?? $post_type;
+		$path = function_exists( 'wk_pntpe_prefixed_slug' ) ? wk_pntpe_prefixed_slug( $base ) : 'transparencia/' . $base;
+		return home_url( '/' . trim( $path, '/' ) . '/' );
 	}
 }
 if ( ! function_exists( 'get_posts' ) ) {
@@ -245,11 +290,22 @@ if ( ! function_exists( 'get_posts' ) ) {
 	 * @return array<int, WP_Post>
 	 */
 	function get_posts( array $args = array() ): array {
-		$pt = (string) ( $args['post_type'] ?? '' );
+		$pt         = (string) ( $args['post_type'] ?? '' );
+		$status     = $args['post_status'] ?? 'publish';
+		$statuses   = is_array( $status ) ? $status : array( (string) $status );
+		$meta_query = isset( $args['meta_query'] ) && is_array( $args['meta_query'] ) ? $args['meta_query'] : array();
 		return array_values(
 			array_filter(
 				WK_PNTPE_Test_State::$posts,
-				static fn ( WP_Post $p ): bool => '' === $pt || $p->post_type === $pt
+				static function ( WP_Post $p ) use ( $pt, $statuses, $meta_query ): bool {
+					if ( '' !== $pt && $p->post_type !== $pt ) {
+						return false;
+					}
+					if ( ! in_array( 'any', $statuses, true ) && ! in_array( $p->post_status, $statuses, true ) ) {
+						return false;
+					}
+					return WK_PNTPE_Test_State::matches_meta_query( $p->ID, $meta_query );
+				}
 			)
 		);
 	}

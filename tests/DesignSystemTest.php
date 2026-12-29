@@ -15,18 +15,21 @@ final class DesignSystemTest extends TestCase {
 	}
 
 	public function test_enqueue_assets_declares_conditional_wk_pntp_ds_dependency(): void {
-		// Case 1: wk-pntp-ds NOT registered -> standalone empty deps.
+		// Case 1: wk-pntp-ds NOT registered -> enqueues lightweight standalone fallback.
 		WK_PNTPE_Public_Renderer::enqueue_assets();
+		$this->assertArrayHasKey( WK_PNTPE_Public_Renderer::STANDALONE_FALLBACK_HANDLE, WK_PNTPE_Test_State::$enqueued_styles );
 		$this->assertArrayHasKey( WK_PNTPE_Public_Renderer::PUBLIC_STYLE_HANDLE, WK_PNTPE_Test_State::$enqueued_styles );
 		$this->assertSame(
-			array(),
+			array( WK_PNTPE_Public_Renderer::STANDALONE_FALLBACK_HANDLE ),
 			WK_PNTPE_Test_State::$enqueued_styles[ WK_PNTPE_Public_Renderer::PUBLIC_STYLE_HANDLE ]['deps']
 		);
+		$this->assertFileExists( dirname( __DIR__ ) . '/assets/css/standalone-fallback.css' );
 
-		// Case 2: wk-pntp-ds registered -> declares dependency on wk-pntp-ds.
+		// Case 2: wk-pntp-ds registered -> declares dependency on wk-pntp-ds and skips standalone fallback.
 		WK_PNTPE_Test_State::reset();
 		WK_PNTPE_Test_State::$registered_styles[] = 'wk-pntp-ds';
 		WK_PNTPE_Public_Renderer::enqueue_assets();
+		$this->assertArrayNotHasKey( WK_PNTPE_Public_Renderer::STANDALONE_FALLBACK_HANDLE, WK_PNTPE_Test_State::$enqueued_styles );
 		$this->assertSame(
 			array( 'wk-pntp-ds' ),
 			WK_PNTPE_Test_State::$enqueued_styles[ WK_PNTPE_Public_Renderer::PUBLIC_STYLE_HANDLE ]['deps']
@@ -201,11 +204,53 @@ final class DesignSystemTest extends TestCase {
 	public function test_status_badge_class_prioritizes_negative_prefixes_over_positive_substrings(): void {
 		$this->assertSame( 'pntp-badge pntp-badge--ok', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Disponível' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Indisponível' ) );
+		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Não disponível' ) );
+		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Não atendido' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--ok', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Ativo' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Inativo' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Irregular' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--warn', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Aguardando vaga' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--neutral', WK_PNTPE_Public_Renderer::get_status_badge_class( '—' ) );
+	}
+
+	public function test_archive_filters_exclude_drafts_other_tabs_and_honor_custom_url_prefix(): void {
+		WK_PNTPE_Test_State::$options['wk_pntp_url_prefix'] = 'portal-transparencia';
+		WK_PNTPE_Test_State::add_post(
+			501,
+			'pntpe_saude',
+			'Dipirona 500mg — Publicado 2026',
+			array( 'categoria_saude' => 'estoques', 'exercicio' => '2026', 'situacao' => 'Disponível' )
+		);
+		WK_PNTPE_Test_State::add_post(
+			502,
+			'pntpe_saude',
+			'Dipirona Rascunho — Nao Deve Aparecer',
+			array( 'categoria_saude' => 'estoques', 'exercicio' => '2026', 'situacao' => 'Disponível' ),
+			'',
+			'draft'
+		);
+		WK_PNTPE_Test_State::add_post(
+			503,
+			'pntpe_saude',
+			'Plano de Saude Outra Aba',
+			array( 'categoria_saude' => 'planos', 'exercicio' => '2026', 'situacao' => 'Vigente' )
+		);
+		WK_PNTPE_Test_State::add_post(
+			504,
+			'pntpe_saude',
+			'Dipirona 2024 Outro Exercicio',
+			array( 'categoria_saude' => 'estoques', 'exercicio' => '2024', 'situacao' => 'Não disponível' )
+		);
+
+		$_GET['visao']     = 'estoques';
+		$_GET['exercicio'] = '2026';
+		$html              = WK_PNTPE_Public_Renderer::render_archive( 'pntpe_saude' );
+
+		$this->assertStringContainsString( 'Dipirona 500mg — Publicado 2026', $html );
+		$this->assertStringNotContainsString( 'Dipirona Rascunho — Nao Deve Aparecer', $html );
+		$this->assertStringNotContainsString( 'Plano de Saude Outra Aba', $html );
+		$this->assertStringNotContainsString( 'Dipirona 2024 Outro Exercicio', $html );
+		$this->assertStringContainsString( '/portal-transparencia/saude/', $html );
 	}
 
 	public function test_pjax_js_supports_canonical_ds_selectors(): void {
