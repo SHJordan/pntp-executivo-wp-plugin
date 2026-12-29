@@ -269,7 +269,11 @@ if ( ! function_exists( 'wpautop' ) ) {
 }
 if ( ! function_exists( 'wp_kses_post' ) ) {
 	function wp_kses_post( string $data ): string {
-		return $data;
+		$clean = (string) preg_replace( '#<(script|style|iframe|object|embed)\b[^>]*>.*?</\1>#is', '', $data );
+		$clean = strip_tags( $clean, '<p><br><strong><em><b><i><ul><ol><li><a><h2><h3><h4><blockquote><code><pre><span><div><table><thead><tbody><tr><th><td>' );
+		$clean = (string) preg_replace( '/\s+on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean );
+		$clean = (string) preg_replace( '/(href|src)\s*=\s*(["\'])\s*javascript:[^"\']*\2/i', '$1=$2#$2', $clean );
+		return $clean;
 	}
 }
 if ( ! function_exists( 'get_post_type_archive_link' ) ) {

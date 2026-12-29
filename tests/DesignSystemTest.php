@@ -71,9 +71,10 @@ final class DesignSystemTest extends TestCase {
 		$print_pos = strpos( $css, '@media print' );
 		$this->assertNotFalse( $print_pos );
 		$print_block = substr( $css, $print_pos );
-		foreach ( array( '.wk-pntpe-progress-bar', '.pntp-quickjump-bar', '.pntp-tabs', '.pntp-filters', '.pntp-page-head__actions', '.pntp-pagination', 'display: none !important;' ) as $needle ) {
+		foreach ( array( '.wk-pntpe-progress-bar', '.pntp-quickjump-bar', '.pntp-tabs', '.pntp-filters', '.pntp-page-head__actions', '.pntp-pagination', 'display: none !important;', 'overflow: visible !important;' ) as $needle ) {
 			$this->assertStringContainsString( $needle, $print_block );
 		}
+		$this->assertMatchesRegularExpression( '/html\.wk-pntp-high-contrast[^{]*\.pntp-badge[^{]*\{[^}]*background\s*:\s*#000000[^}]*color\s*:\s*#ffff00/i', $css );
 	}
 
 	public function test_archive_renders_editorial_ds_markup_for_all_three_dimensions_with_pagination(): void {
@@ -175,13 +176,17 @@ final class DesignSystemTest extends TestCase {
 				'data_referencia'       => '2026-04-10',
 				'link_documento'        => 'https://example.org/docs/cultura.pdf',
 			),
-			'Beneficiário 123.456.789-01 aprovado via edital.'
+			'Beneficiário 123.456.789-01 aprovado via <strong onclick="alert(1)">edital</strong>.<script>alert("xss")</script>'
 		);
 		WK_PNTPE_Test_State::$action_callbacks['pntp_importer_render_quickjump'] = static function (): void {
 			echo '<div class="pntp-quickjump-bar pntp-quickjump-bar--inline"></div>';
 		};
 
 		$html = WK_PNTPE_Public_Renderer::render_single( 401 );
+
+		$this->assertStringNotContainsString( '<script>', $html );
+		$this->assertStringNotContainsString( 'onclick=', $html );
+		$this->assertStringContainsString( '<strong>edital</strong>', $html );
 
 		$this->assertStringContainsString( 'class="pntp-shell pntp-shell--detail wk-pntpe-view"', $html );
 		$this->assertStringContainsString( 'class="pntp-breadcrumb"', $html );

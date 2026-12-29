@@ -29,6 +29,7 @@ html.wk-pntp-high-contrast .wk-pntpe-view .pntp-breadcrumb [aria-current="page"]
 html.wk-pntp-high-contrast .wk-pntpe-doc-meta { color: #ffffff !important; }
 html.wk-pntp-high-contrast .wk-pntpe-view .pntp-table a:not(.pntp-btn),
 html.wk-pntp-high-contrast .wk-pntpe-view .pntp-table tbody td[data-label]::before { color: #ffff00 !important; }
+html.wk-pntp-high-contrast .wk-pntpe-view .pntp-badge { background: #000000 !important; color: #ffff00 !important; border-color: #ffff00 !important; }
 html.wk-pntp-high-contrast .wk-pntpe-progress-bar { background: #ffff00 !important; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -45,4 +46,5 @@ html.wk-pntp-high-contrast .wk-pntpe-progress-bar { background: #ffff00 !importa
 @media print {
 	.wk-pntpe-progress-bar,
 	.wk-pntpe-view :is(.pntp-quickjump-bar, .pntp-tabs, .pntp-filters, .pntp-page-head__actions, .pntp-pagination, .pntp-detail-actions, .pntp-btn--back) { display: none !important; }
+	.wk-pntpe-view .pntp-table-wrap { overflow: visible !important; }
 }
