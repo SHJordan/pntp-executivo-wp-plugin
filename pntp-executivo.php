@@ -60,8 +60,6 @@ add_action(
 
 add_action(
 	'wp_enqueue_scripts',
-	static function (): void {
-		wp_enqueue_style( 'wk-pntpe-public', WK_PNTPE_URL . 'assets/css/public.css', array(), WK_PNTPE_VERSION );
-		wp_enqueue_script( 'wk-pntpe-public', WK_PNTPE_URL . 'assets/js/public.js', array(), WK_PNTPE_VERSION, true );
-	}
+	array( 'WK_PNTPE_Public_Renderer', 'enqueue_assets' ),
+	20
 );
