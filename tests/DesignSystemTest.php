@@ -211,6 +211,9 @@ final class DesignSystemTest extends TestCase {
 		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Indisponível' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Não disponível' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Não atendido' ) );
+		$this->assertSame( 'pntp-badge pntp-badge--neutral', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Não concluído' ) );
+		$this->assertSame( 'pntp-badge pntp-badge--neutral', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Não homologado' ) );
+		$this->assertSame( 'pntp-badge pntp-badge--neutral', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Não vigente' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--ok', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Ativo' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Inativo' ) );
 		$this->assertSame( 'pntp-badge pntp-badge--danger', WK_PNTPE_Public_Renderer::get_status_badge_class( 'Irregular' ) );

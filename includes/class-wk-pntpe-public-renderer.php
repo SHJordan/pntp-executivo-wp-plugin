@@ -81,6 +81,9 @@ class WK_PNTPE_Public_Renderer {
 				return 'pntp-badge pntp-badge--warn';
 			}
 		}
+		if ( 1 === preg_match( '/(?:^|\s)(?:nao|sem)\s+/', $norm ) ) {
+			return 'pntp-badge pntp-badge--neutral';
+		}
 		foreach ( array( 'dispon', 'ativo', 'ativa', 'conclu', 'regular', 'vigente', 'atendid', 'homolog' ) as $ok ) {
 			if ( str_contains( $norm, $ok ) ) {
 				return 'pntp-badge pntp-badge--ok';
