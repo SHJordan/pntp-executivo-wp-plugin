@@ -166,6 +166,10 @@
 		if (!form || !form.classList || (!form.classList.contains('pntp-filters') && !form.classList.contains('wk-pntpe-filters'))) {
 			return;
 		}
+		var root = findRoot(document);
+		if (!root || !root.contains(form)) {
+			return;
+		}
 		e.preventDefault();
 		swapExecutivo(buildFormUrl(form), true, null, null);
 	});
@@ -176,6 +180,10 @@
 			return;
 		}
 		var form = input.closest('form');
+		var root = findRoot(document);
+		if (!form || !root || !root.contains(form)) {
+			return;
+		}
 		var name = input.getAttribute('name') || '';
 		var val = input.value;
 		requestSeq++;

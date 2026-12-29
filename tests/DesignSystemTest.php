@@ -45,7 +45,8 @@ final class DesignSystemTest extends TestCase {
 		$css = (string) file_get_contents( $css_path );
 
 		// Dramatic reduction vs legacy 8,506 B stylesheet.
-		$this->assertLessThan( 4000, strlen( $css ) );
+		$this->assertLessThan( 4600, strlen( $css ) );
+		$this->assertStringContainsString( '.pntp-table-wrap) { width: 100%; overflow-x: auto;', $css );
 
 		// Never redeclares Core institutional primary token; zero 999px pills; zero uppercase micro-labels.
 		$this->assertDoesNotMatchRegularExpression( '/--pntp-primary\s*:/', $css );
@@ -67,7 +68,7 @@ final class DesignSystemTest extends TestCase {
 		$print_pos = strpos( $css, '@media print' );
 		$this->assertNotFalse( $print_pos );
 		$print_block = substr( $css, $print_pos );
-		foreach ( array( '.wk-pntpe-progress-bar', '.pntp-tabs', '.pntp-filters', '.pntp-page-head__actions', '.pntp-pagination', 'display: none !important;' ) as $needle ) {
+		foreach ( array( '.wk-pntpe-progress-bar', '.pntp-quickjump-bar', '.pntp-tabs', '.pntp-filters', '.pntp-page-head__actions', '.pntp-pagination', 'display: none !important;' ) as $needle ) {
 			$this->assertStringContainsString( $needle, $print_block );
 		}
 	}
@@ -213,6 +214,7 @@ final class DesignSystemTest extends TestCase {
 		$this->assertStringContainsString( '.pntp-tabs', $js );
 		$this->assertStringContainsString( '.pntp-pagination', $js );
 		$this->assertStringContainsString( '.pntp-filters', $js );
+		$this->assertStringContainsString( 'root.contains(form)', $js );
 	}
 
 	private function assertArchiveEditorialContract( string $html ): void {
