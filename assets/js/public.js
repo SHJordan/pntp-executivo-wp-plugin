@@ -154,7 +154,7 @@
 		if (!root || !root.contains(link)) {
 			return;
 		}
-		if (!link.closest('.wk-pntpe-tabs, .wk-pntpe-pagination, .wk-pntpe-filters')) {
+		if (!link.closest('.pntp-tabs, .pntp-pagination, .pntp-filters, .wk-pntpe-tabs, .wk-pntpe-pagination, .wk-pntpe-filters')) {
 			return;
 		}
 		e.preventDefault();
@@ -163,7 +163,7 @@
 
 	document.addEventListener('submit', function (e) {
 		var form = e.target;
-		if (!form || !form.classList || !form.classList.contains('wk-pntpe-filters')) {
+		if (!form || !form.classList || (!form.classList.contains('pntp-filters') && !form.classList.contains('wk-pntpe-filters'))) {
 			return;
 		}
 		e.preventDefault();
@@ -172,7 +172,7 @@
 
 	document.addEventListener('input', function (e) {
 		var input = e.target;
-		if (!input || input.tagName !== 'INPUT' || !input.closest('.wk-pntpe-filters')) {
+		if (!input || input.tagName !== 'INPUT' || !input.closest('.pntp-filters, .wk-pntpe-filters')) {
 			return;
 		}
 		var form = input.closest('form');
